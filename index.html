@@ -111,7 +111,7 @@ const uid=()=>Date.now()+Math.floor(Math.random()*1000);
 function save(){if(broken)return;try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){alert('فشل الحفظ! صدّر نسخة احتياطية الآن.');}}
 
 const line=x=>Math.floor(x.cartons*x.pack*x.price+1e-6);
-const total=i=>i.items.reduce((s,x)=>s+line(x),0);
+const total=i=>round(i.items.reduce((s,x)=>s+line(x),0)+(+i.ship||0));
 const usd=n=>(n<0?'-$':'$')+fmt(Math.abs(n));
 const today=()=>{const d=new Date();return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')};
 function numbering(){const n={};db.customers.forEach(c=>n[c.id]=+c.lastNo||0);
@@ -193,16 +193,16 @@ function receipt(id){
  const acc=(a,v)=>`<div><span>${a}</span><b dir="ltr">${v}</b></div>`;
  app.innerHTML=`<div class="inv"><div class="top"><div><h1>${i.items.length?'فاتورة حساب':'وصل قبض'}</h1>
  <p>اسم التاجر:<b>${esc(c.name)}</b></p><p>العنوان:<b>${esc(c.city)}</b></p><p>التاريخ:<b>${esc(i.date)}</b></p>${i.no?`<p>رقم الفاتورة:<b>${+i.no}</b></p>`:''}</div><img src="${LOGO}" alt="الموصلي"></div>
- ${i.items.length?`<div class="fr"><table><tr><th>الصنف</th><th>عدد الكراتين</th><th>الأزواج في<br>الكرتون</th><th>مجموع الأزواج</th><th>سعر الزوج</th><th>المبلغ</th></tr>${rows}<tr class="sum"><td>المجموع</td><td>${fmt(t(x=>x.cartons))}</td><td></td><td>${fmt(t(x=>x.cartons*x.pack))}</td><td></td><td dir="ltr">${usd(sum)}</td></tr></table></div>`:''}
- <h2>خلاصة الحساب</h2><div class="fr acc">${acc(`الرصيد السابق بذمة ${esc(c.name)} بتاريخ ${esc(pd)}`,usd(prev))}${acc(`يُطرح: الدفعة المستلمة بتاريخ ${esc(i.date)}`,'− '+usd(i.paid))}${acc('المتبقي من الرصيد السابق',usd(round(prev-i.paid)))}${i.items.length?acc('يُضاف: مبلغ هذه الفاتورة','+ '+usd(sum)):''}</div>
- <div class="grand"><span>المبلغ الإجمالي المطلوب</span><b>${usd(rest)}</b></div>
+ ${i.items.length?`<div class="fr"><table><tr><th>الصنف</th><th>عدد الكراتين</th><th>الأزواج في<br>الكرتون</th><th>مجموع الأزواج</th><th>سعر الزوج</th><th>المبلغ</th></tr>${rows}<tr class="sum"><td>المجموع</td><td>${fmt(t(x=>x.cartons))}</td><td></td><td>${fmt(t(x=>x.cartons*x.pack))}</td><td></td><td dir="ltr">${usd(round(sum-(+i.ship||0)))}</td></tr></table></div>`:''}
+ <h2>خلاصة الحساب</h2><div class="fr acc">${acc(`الرصيد السابق بذمة ${esc(c.name)} بتاريخ ${esc(pd)}`,usd(prev))}${acc(`يُطرح: الدفعة المستلمة بتاريخ ${esc(i.date)}`,'− '+usd(i.paid))}${acc('المتبقي من الرصيد السابق',usd(round(prev-i.paid)))}${i.items.length?acc('يُضاف: مبلغ هذه الفاتورة','+ '+usd(round(sum-(+i.ship||0))))+(+i.ship?acc('يُضاف: أجور الشحن','+ '+usd(+i.ship)):''):''}</div>
+ <div class="grand"><span>باقي بذمة ${esc(c.name)}<br><small style="color:#fff;font-size:15px">بتاريخ ${esc(i.date)}</small></span><b>${usd(rest)}</b></div>
  <div class="end"><b>شاكرين تعاونكم معنا</b><div>ثقتكم محل اعتزازنا، ونتمنى لكم دوام التوفيق</div></div></div>
  <div class="noprint"><button onclick="share(${id})">مشاركة واتساب</button> <button class="alt" onclick="print()">طباعة / PDF</button> <button onclick="editEntry(${id})">تعديل</button> <button class="del" onclick="delInvoice(${id})">حذف</button> <button onclick="profile(${c.id})">رجوع</button></div>`;
  const v=app.querySelector('.inv'); v.style.backgroundImage=WM; v.style.zoom=Math.min(1,(app.clientWidth-24)/794);
 }
 function share(id){
  const i=db.invoices.find(x=>x.id===id), {c,prev,sum,rest}=figures(i);
- const t=['*نظام الفهد الذكي*',`الزبون: ${c.name}`,`التاريخ: ${i.date}`,...i.items.map(x=>`▪️ ${x.name}: ${x.cartons} كرتون × ${x.pack} × ${fmt(x.price)} = ${fmt(line(x))}`),i.items.length?`مجموع الفاتورة: ${fmt(sum)}`:'',`الحساب السابق: ${fmt(prev)}`,`الواصل: ${fmt(i.paid)}`,`*المتبقي: ${fmt(rest)}*`].filter(Boolean).join('\n');
+ const t=['*نظام الفهد الذكي*',`الزبون: ${c.name}`,`التاريخ: ${i.date}`,...i.items.map(x=>`▪️ ${x.name}: ${x.cartons} كرتون × ${x.pack} × ${fmt(x.price)} = ${fmt(line(x))}`),i.items.length?`مجموع الفاتورة: ${fmt(sum)}`:'',`الحساب السابق: ${fmt(prev)}`,`الواصل: ${fmt(i.paid)}`,+i.ship?`أجور الشحن: ${fmt(i.ship)}`:'',`*باقي بذمة ${c.name}: ${fmt(rest)}$ بتاريخ ${i.date}*`].filter(Boolean).join('\n');
  const p=String(c.phone||'').replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'964');
  window.open(`https://wa.me/${p}?text=${encodeURIComponent(t)}`,'_blank');
 }
@@ -237,7 +237,7 @@ async function importData(f){
   if(![d.customers,d.models,d.invoices].every(Array.isArray))throw 0;
   d.customers.forEach(c=>{c.id=+c.id;c.opening=+c.opening||0});
   d.models.forEach(m=>m.id=+m.id);
-  d.invoices.forEach(i=>{i.id=+i.id;i.cid=+i.cid;i.paid=+i.paid||0;i.items.forEach(x=>{x.cartons=+x.cartons;x.pack=+x.pack;x.price=+x.price})});
+  d.invoices.forEach(i=>{i.id=+i.id;i.cid=+i.cid;i.paid=+i.paid||0;i.ship=+i.ship||0;i.items.forEach(x=>{x.cartons=+x.cartons;x.pack=+x.pack;x.price=+x.price})});
   if(!await ask('سيتم استبدال البيانات الحالية. متأكد؟'))return;
   d.set={rate:+(d.set&&d.set.rate)||0,auto:!d.set||d.set.auto!==false}; db=d; numbering(); broken=false; save(); home();
  }catch(e){alert('الملف غير صالح');}
@@ -253,24 +253,25 @@ save=function(){store();if(broken)return;toast('تم الحفظ ✓');
 const getDraft=()=>{try{return JSON.parse(localStorage.getItem(DK))}catch(e){return null}};
 const clearDraft=()=>{try{localStorage.removeItem(DK)}catch(e){}};
 let cur=null;
-function keep(){if(!cur)return;const f={};['in','ic','ip','ir','paid','pc'].forEach(k=>f[k]=$(k)?.value||'');try{localStorage.setItem(DK,JSON.stringify({...cur,items:draft,f}))}catch(e){}}
+function keep(){if(!cur)return;const f={};['in','ic','ip','ir','paid','pc','sh'].forEach(k=>f[k]=$(k)?.value||'');try{localStorage.setItem(DK,JSON.stringify({...cur,items:draft,f}))}catch(e){}}
 function form(cid,id,saved){
  const old=db.invoices.find(i=>i.id===id),c=cust(cid);if(!c)return home();
  cur={cid,id};draft=saved?saved.items:old?old.items.map(x=>({...x})):[];
  app.innerHTML=`<div class="box"><b>${id?'تعديل فاتورة':'فاتورة جديدة'}: ${esc(c.name)}</b>
+ <input id="sh" inputmode="decimal" placeholder="أجور الشحن $ (اتركه فارغاً إذا لا توجد)" oninput="showDraft()">
  <select id="m" onchange="pick();keep()"><option value="">اختر موديل جاهز</option>${db.models.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>
  ${inp('in','الصنف')}<div class="cols">${inp('ic','الكراتين',1)}${inp('ip','التعبئة',1)}${inp('ir','سعر الزوج $',1)}</div><button onclick="addItem();keep()">إضافة الصنف</button></div>
  <div id="items"></div><div class="box">${inp('paid','الدفعة المستلمة',1)}<select id="pc"><option value="usd">دولار</option><option value="iqd">دينار</option></select>
  <button class="alt" onclick="saveInvoice()">حفظ الفاتورة</button> <button class="del" onclick="cancel()">إلغاء</button></div>`;
- if(old)$('paid').value=old.paid;
- if(saved)for(const k in saved.f)if(saved.f[k])$(k).value=saved.f[k];
+ if(old){$('paid').value=old.paid;$('sh').value=old.ship||''}
+ if(saved)for(const k in saved.f)if(saved.f[k]!==undefined&&(saved.f[k]||k==='sh'))$(k).value=saved.f[k];
  app.oninput=keep;showDraft();keep();
 }
 newInvoice=async cid=>{const s=getDraft();if(s&&!await ask('توجد فاتورة غير محفوظة. ستُحذف إذا بدأت غيرها. متابعة؟'))return;clearDraft();form(cid)};
 const resume=()=>{const s=getDraft();if(s)form(s.cid,s.id,s)};
 function cancel(){const c=cur.cid;cur=null;clearDraft();profile(c)}
 table=(items,edit)=>`<table><tr><th>الصنف</th><th>كرتون</th><th>تعبئة</th><th>السعر</th><th>المبلغ</th></tr>${items.map((x,k)=>`<tr ${edit?`onclick="editLine(${k})"`:''}><td>${esc(x.name)}</td><td>${fmt(x.cartons)}</td><td>${fmt(x.pack)}</td><td>${x.price}</td><td>${usd(line(x))}</td></tr>`).join('')}</table>`;
-showDraft=()=>{$('items').innerHTML=draft.length?`<div class="box">${table(draft,1)}<div class="big">المجموع: ${usd(total({items:draft}))}</div><small>اضغط على السطر لتعديله أو حذفه (أفرغه ولا تعد إضافته)</small></div>`:''};
+showDraft=()=>{$('items').innerHTML=draft.length?`<div class="box">${table(draft,1)}<div class="big">المجموع: ${usd(total({items:draft,ship:num($('sh').value)}))}</div><small>اضغط على السطر لتعديله أو حذفه (أفرغه ولا تعد إضافته)</small></div>`:''};
 function editLine(k){const x=draft.splice(k,1)[0];$('in').value=x.name;$('ic').value=x.cartons;$('ip').value=x.pack;$('ir').value=x.price;showDraft();keep()}
 function toUsd(v,c){if(c!=='iqd')return v;if(!db.set.rate){alert('أدخل سعر الصرف من الإعدادات أولاً');return null}return round(v*100/db.set.rate)}
 saveInvoice=()=>{
@@ -278,7 +279,7 @@ saveInvoice=()=>{
  const paid=toUsd(num($('paid').value),$('pc').value);if(paid===null)return;
  let i=db.invoices.find(x=>x.id===cur.id);
  if(!i){i={id:uid(),cid:cur.cid,date:today(),no:nextNo(cur.cid)};db.invoices.push(i)}
- i.items=draft;i.paid=paid;cur=null;clearDraft();save();receipt(i.id);
+ i.items=draft;i.paid=paid;i.ship=num($('sh').value);cur=null;clearDraft();save();receipt(i.id);
 };
 pay=(cid,id)=>{const old=db.invoices.find(i=>i.id===id);
  app.innerHTML=`<div class="box"><b>${old?'تعديل تسديد':'تسديد مبلغ'}: ${esc(cust(cid).name)}</b>${inp('a','المبلغ',1)}<select id="c"><option value="usd">دولار</option><option value="iqd">دينار</option></select><button id="ok">حفظ</button> <button class="del" onclick="profile(${cid})">إلغاء</button></div>`;
