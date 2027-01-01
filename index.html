@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>نظام الفهد الذكي</title><meta name="theme-color" content="#13294b">
+<title>نظام الموصلي الذكي</title><meta name="theme-color" content="#13294b">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet"><style>*{box-sizing:border-box}
 :root{color-scheme:light dark;--bg:#f2f4f8;--card:#fff;--ink:#111827;--mute:#6b7280;--line:#e1e5ee;--n:#13294b;--g:#c8952c}
 @media(prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#152036;--ink:#eef2fa;--mute:#9aa6bd;--line:#2a3854}}
@@ -26,27 +26,27 @@ table{width:100%;border-collapse:collapse;font-size:14px;text-align:center}
 th,td{border-bottom:1px solid var(--line);padding:7px 3px}
 #toast{position:fixed;bottom:90px;inset-inline:40px;background:#1f7a4d;color:#fff;border-radius:10px;padding:8px;text-align:center;opacity:0;pointer-events:none}
 #toast.on{opacity:1}
-.inv{--n:#13294b;width:794px;min-height:1123px;padding:55px 48px 20px;background-color:#fff;color:#111827;font-family:Cairo,system-ui,sans-serif;direction:rtl;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.inv{--n:#13294b;width:794px;min-height:1123px;padding:55px 48px 20px;background-color:#fff;color:#000;font-weight:700;font-family:Cairo,system-ui,sans-serif;direction:rtl;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .inv .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid var(--n);padding-bottom:14px;min-height:232px}
 .inv h1{margin:0 0 6px;font-size:34px;color:var(--n)}
-.inv .top p{margin:0 0 6px;font-size:17px;color:#4b5563}
-.inv .top p b{color:#111827;margin-inline-start:6px}
+.inv .top p{margin:0 0 6px;font-size:17px;color:#1f2937;font-weight:700}
+.inv .top p b{color:#000;font-weight:800;margin-inline-start:6px}
 .inv img{width:210px}
 .inv .fr{border:1px solid #d5d8de;border-radius:8px;overflow:hidden;margin-top:25px}
 .inv table{font-size:16px}
 .inv th,.inv td{border:0;border-bottom:1px solid #e5e7eb;padding:11px 6px}
 .inv th{background:var(--n);color:#fff;font-size:14px;height:73px;border-left:1px solid #34486a}
-.inv td:first-child{font-weight:700}
+.inv th{font-weight:800}.inv td{font-weight:700;color:#000}.inv td:first-child{font-weight:800}
 .inv .sum td{background:#f3f4f6;font-weight:800;border:0}
 .inv h2{font-size:20px;color:var(--n);margin:28px 0 10px}
 .inv .fr.acc{margin:0}
-.inv .acc div{display:flex;justify-content:space-between;padding:12px 20px;border-bottom:1px solid #e5e7eb}
+.inv .acc div{display:flex;justify-content:space-between;padding:12px 20px;border-bottom:1px solid #e5e7eb;font-weight:700;color:#000}
 .inv .acc b{min-width:170px;text-align:center}
 .inv .grand{display:flex;justify-content:space-between;align-items:center;background:var(--n);color:#fff;border-radius:8px;padding:8px 24px;margin-top:24px;font-size:20px;font-weight:800}
 .inv .grand b{font-size:36px;direction:ltr}
 .inv .end{border-top:2px solid var(--n);margin-top:24px;padding-top:18px;text-align:center}
 .inv .end b{font-size:22px;color:var(--n)}
-.inv .end div{color:#4b5563}
+.inv .end div{color:#1f2937;font-weight:700}
 @page{size:A4;margin:0}
 @media print{main{padding:0;max-width:none;margin:0}body{margin:0}.inv{zoom:1!important}}
 
@@ -112,8 +112,12 @@ input,select{background:var(--card)}option{color:#111;background:#fff}
 #sp .ct rect{animation:box .5s both;animation-delay:2.3s}#sp .ct rect:nth-child(2){animation-delay:2.5s}#sp .ct rect:nth-child(3){animation-delay:2.7s}#sp .ct rect:nth-child(4){animation-delay:2.9s}#sp .ct rect:nth-child(5){animation-delay:3.1s}
 @keyframes box{from{opacity:0;transform:translateY(-90px)}}
 #sp .spk{position:absolute;bottom:-8px;width:5px;height:5px;border-radius:50%;background:#ffe08a;box-shadow:0 0 8px #e9b949;animation:fly 3s ease-out infinite}
+</style><style>
+#stopscr{position:fixed;inset:0;z-index:999;background:#0b1220;color:#eef2fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:Cairo,system-ui,sans-serif}
+#stopscr p{font-size:19px;line-height:1.8;max-width:320px}
+#stopscr button{background:#13294b;color:#fff;border:0;border-radius:10px;padding:12px 28px;font:700 16px Cairo,system-ui,sans-serif}
 </style></head>
-<body><header>نظام الفهد الذكي</header><main id="app"></main><div id="toast"></div>
+<body><header>نظام الموصلي الذكي</header><main id="app"></main><div id="toast"></div>
 <nav><button data-t="home">الزبائن</button><button data-t="reports">التقارير</button><button data-t="models">الموديلات</button><button data-t="settings">الإعدادات</button></nav>
 <script>
 const KEY='fahd_v1', app=document.getElementById('app');
@@ -220,7 +224,7 @@ function receipt(id){
 }
 function share(id){
  const i=db.invoices.find(x=>x.id===id), {c,prev,sum,rest}=figures(i);
- const t=['*نظام الفهد الذكي*',`الزبون: ${c.name}`,`التاريخ: ${i.date}`,...i.items.map(x=>`▪️ ${x.name}: ${x.cartons} كرتون × ${x.pack} × ${fmt(x.price)} = ${fmt(line(x))}`),i.items.length?`مجموع الفاتورة: ${fmt(sum)}`:'',`الحساب السابق: ${fmt(prev)}`,`الواصل: ${fmt(i.paid)}`,+i.ship?`أجور الشحن: ${fmt(i.ship)}`:'',`*باقي بذمة ${c.name}: ${fmt(rest)}$ بتاريخ ${i.date}*`].filter(Boolean).join('\n');
+ const t=['*نظام الموصلي الذكي*',`الزبون: ${c.name}`,`التاريخ: ${i.date}`,...i.items.map(x=>`▪️ ${x.name}: ${x.cartons} كرتون × ${x.pack} × ${fmt(x.price)} = ${fmt(line(x))}`),i.items.length?`مجموع الفاتورة: ${fmt(sum)}`:'',`الحساب السابق: ${fmt(prev)}`,`الواصل: ${fmt(i.paid)}`,+i.ship?`أجور الشحن: ${fmt(i.ship)}`:'',`*باقي بذمة ${c.name}: ${fmt(rest)}$ بتاريخ ${i.date}*`].filter(Boolean).join('\n');
  const p=String(c.phone||'').replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'964');
  window.open(`https://wa.me/${p}?text=${encodeURIComponent(t)}`,'_blank');
 }
@@ -311,10 +315,10 @@ home=()=>{cur=null;const debt=db.customers.reduce((s,c)=>s+balance(c),0);
  const list=()=>$('list').innerHTML=db.customers.filter(c=>(c.name+c.city).includes($('q').value)).map(c=>`<div class="box row" onclick="profile(${c.id})"><span><b>${esc(c.name)}</b><br><small>${esc(c.city)}</small></span><span class="big">${usd(balance(c))}</span></div>`).join('')||'<p>لا يوجد زبائن بعد.</p>';
  $('q').oninput=list;list()};
 function custForm(id){const c=cust(id);
- app.innerHTML=`<div class="box">${inp('n','اسم التاجر')}${inp('city','العنوان')}${inp('ph','رقم الواتساب',1)}${inp('op','الدين السابق $',1)}<button id="ok">حفظ</button> <button class="del" onclick="${c?`profile(${id})`:'home()'}">إلغاء</button></div>`;
- if(c){$('n').value=c.name;$('city').value=c.city;$('ph').value=c.phone;$('op').value=c.opening}
- $('ok').onclick=()=>{const name=$('n').value.trim();if(!name)return alert('اكتب الاسم');const v={name,city:$('city').value.trim(),phone:$('ph').value.trim(),opening:num($('op').value)};
-  let x=c;if(x)Object.assign(x,v);else db.customers.push(x={id:uid(),since:today(),...v});save();profile(x.id)}}
+ app.innerHTML=`<div class="box">${inp('n','اسم التاجر')}${inp('city','العنوان')}${inp('ph','رقم الواتساب',1)}${inp('op','الدين السابق $',1)}<label>بتاريخ:</label><input type="date" id="od"><button id="ok">حفظ</button> <button class="del" onclick="${c?`profile(${id})`:'home()'}">إلغاء</button></div>`;
+ $('od').value=today().replace(/\//g,'-');if(c){$('n').value=c.name;$('city').value=c.city;$('ph').value=c.phone;$('op').value=c.opening;$('od').value=(c.since||today()).replace(/\//g,'-')}
+ $('ok').onclick=()=>{const name=$('n').value.trim();if(!name)return alert('اكتب الاسم');const v={name,city:$('city').value.trim(),phone:$('ph').value.trim(),opening:num($('op').value),since:($('od').value||today().replace(/\//g,'-')).replace(/-/g,'/')};
+  let x=c;if(x)Object.assign(x,v);else db.customers.push(x={id:uid(),...v});save();profile(x.id)}}
 profile=id=>{cur=null;app.oninput=null;const c=cust(id),b=balance(c);
  app.innerHTML=`<div class="hero">${esc(c.name)} (${esc(c.city)})<div class="big">${usd(b)}</div>${iqd(b)}</div>
  <button onclick="newInvoice(${id})">فاتورة جديدة</button> <button class="alt" onclick="pay(${id})">تسديد</button> <button onclick="statement(${id})">كشف حساب</button> <button onclick="custForm(${id})">تعديل</button> <button class="del" onclick="delCustomer(${id})">حذف</button>
@@ -574,6 +578,15 @@ fab.onclick=()=>{menu.hidden=!menu.hidden;fab.classList.toggle('open',!menu.hidd
 document.querySelector('nav').addEventListener('click',shut);
 new MutationObserver(()=>{fab.hidden=!!(cur||app.querySelector('.inv'));shut()}).observe(app,{childList:true});
 snap();
+})();
+</script>
+<script>
+(()=>{
+const DONE=false; // غيّرها إلى false لإيقاف شاشة التوقف وإرجاع التطبيق
+const MSG='هذا المشروع متوقف حالياً من المطوّر.';
+if(!DONE)return;
+document.body.innerHTML=`<div id="stopscr"><p>${MSG}</p><button onclick="window.close();history.back()">خروج</button></div>`;
+throw new Error('stopped');
 })();
 </script>
 </body></html>
