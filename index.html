@@ -315,9 +315,15 @@ home=()=>{cur=null;const debt=db.customers.reduce((s,c)=>s+balance(c),0);
  const list=()=>$('list').innerHTML=db.customers.filter(c=>(c.name+c.city).includes($('q').value)).map(c=>`<div class="box row" onclick="profile(${c.id})"><span><b>${esc(c.name)}</b><br><small>${esc(c.city)}</small></span><span class="big">${usd(balance(c))}</span></div>`).join('')||'<p>لا يوجد زبائن بعد.</p>';
  $('q').oninput=list;list()};
 function custForm(id){const c=cust(id);
- app.innerHTML=`<div class="box">${inp('n','اسم التاجر')}${inp('city','العنوان')}${inp('ph','رقم الواتساب',1)}${inp('op','الدين السابق $',1)}<label>بتاريخ:</label><input type="date" id="od"><button id="ok">حفظ</button> <button class="del" onclick="${c?`profile(${id})`:'home()'}">إلغاء</button></div>`;
- $('od').value=today().replace(/\//g,'-');if(c){$('n').value=c.name;$('city').value=c.city;$('ph').value=c.phone;$('op').value=c.opening;$('od').value=(c.since||today()).replace(/\//g,'-')}
- $('ok').onclick=()=>{const name=$('n').value.trim();if(!name)return alert('اكتب الاسم');const v={name,city:$('city').value.trim(),phone:$('ph').value.trim(),opening:num($('op').value),since:($('od').value||today().replace(/\//g,'-')).replace(/-/g,'/')};
+ app.innerHTML=`<div class="box">${inp('n','اسم التاجر')}${inp('city','العنوان')}${inp('ph','رقم الواتساب',1)}${inp('op','الدين السابق $',1)}<div class="box" style="margin:6px 0 0;padding:10px"><small>منذ متى هذا الدين؟ (اتركها فارغة = اليوم)</small><div class="cols">${inp('dy','أيام',1)}${inp('dm','أشهر',1)}${inp('dya','سنين',1)}</div></div><button id="ok">حفظ</button> <button class="del" onclick="${c?`profile(${id})`:'home()'}">إلغاء</button></div>`;
+ if(c){$('n').value=c.name;$('city').value=c.city;$('ph').value=c.phone;$('op').value=c.opening;
+  const[Y,M,D]=(c.since||today()).split('/').map(Number),n=new Date(),diff=(a,b)=>Math.round((a-b)/864e5);
+  const back=new Date(Y,M-1,D),days=diff(n,back);
+  if(days>0){$('dya').value=Math.floor(days/365)||'';const rem=days%365;$('dm').value=Math.floor(rem/30)||'';$('dy').value=rem%30||''}
+ }
+ $('ok').onclick=()=>{const name=$('n').value.trim();if(!name)return alert('اكتب الاسم');const back=new Date();back.setDate(back.getDate()-(num($('dy').value)||0));back.setMonth(back.getMonth()-(num($('dm').value)||0));back.setFullYear(back.getFullYear()-(num($('dya').value)||0));
+ const pad=x=>String(x).padStart(2,'0'),since=c&&!num($('dy').value)&&!num($('dm').value)&&!num($('dya').value)?c.since:`${back.getFullYear()}/${pad(back.getMonth()+1)}/${pad(back.getDate())}`;
+ const v={name,city:$('city').value.trim(),phone:$('ph').value.trim(),opening:num($('op').value),since:since||today()};
   let x=c;if(x)Object.assign(x,v);else db.customers.push(x={id:uid(),...v});save();profile(x.id)}}
 profile=id=>{cur=null;app.oninput=null;const c=cust(id),b=balance(c);
  app.innerHTML=`<div class="hero">${esc(c.name)} (${esc(c.city)})<div class="big">${usd(b)}</div>${iqd(b)}</div>
