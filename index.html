@@ -147,7 +147,7 @@ const LOGO='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDA
 const WM='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="430" height="250"><text x="215" y="125" text-anchor="middle" transform="rotate(-30 215 125)" direction="rtl" font-family="sans-serif" font-size="23" font-weight="bold" fill="#13294b" fill-opacity=".07">شركة الفهد لتجارة الأحذية والشحاطات •</text></svg>')+'")';
 const balance=c=>round(db.invoices.filter(i=>i.cid===c.id).reduce((s,i)=>s+total(i)-i.paid,c.opening));
 const cust=id=>db.customers.find(c=>c.id===id);
-const inp=(id,ph,dec)=>`<input id="${id}" placeholder="${ph}" ${dec?'inputmode="decimal"':''}>`;
+const inp=(id,ph,dec)=>`<input id="${id}" placeholder="${ph}" autocomplete="off" ${dec?'inputmode="decimal"':''}>`;
 
 function home(){
  app.innerHTML=`<div class="box">${inp('n','اسم الزبون')}${inp('city','المدينة')}${inp('ph','رقم الواتساب (اختياري)',1)}${inp('op','الدين السابق',1)}<button onclick="addCustomer()">إضافة زبون</button></div>
@@ -212,12 +212,12 @@ function receipt(id){
  const pd=last?last.date:(c.since||i.date);
  const t=f=>i.items.reduce((a,x)=>a+f(x),0);
  const rows=i.items.map(x=>`<tr><td>${esc(x.name)}</td><td>${fmt(x.cartons)}</td><td>${fmt(x.pack)}</td><td>${fmt(x.cartons*x.pack)}</td><td dir="ltr">$${x.price.toFixed(2)}</td><td dir="ltr">${usd(line(x))}</td></tr>`).join('');
- const acc=(a,v)=>`<div><span>${a}</span><b dir="ltr">${v}</b></div>`;
+ const acc=(a,v)=>`<div><span>${a}</span><b dir="ltr">${v}</b></div>`;  // note: 'a' itself may hold a <bdi> date now
  app.innerHTML=`<div class="inv"><div class="top"><div><h1>${i.items.length?'فاتورة حساب':'وصل قبض'}</h1>
- <p>اسم التاجر:<b>${esc(c.name)}</b></p><p>العنوان:<b>${esc(c.city)}</b></p><p>التاريخ:<b>${esc(i.date)}</b></p>${i.no?`<p>رقم الفاتورة:<b>${+i.no}</b></p>`:''}</div><img src="${LOGO}" alt="الموصلي"></div>
+ <p>اسم التاجر:<b>${esc(c.name)}</b></p><p>العنوان:<b>${esc(c.city)}</b></p><p>التاريخ:<b dir="ltr">${esc(i.date)}</b></p>${i.no?`<p>رقم الفاتورة:<b>${+i.no}</b></p>`:''}</div><img src="${LOGO}" alt="الموصلي"></div>
  ${i.items.length?`<div class="fr"><table><tr><th>الصنف</th><th>عدد الكراتين</th><th>الأزواج في<br>الكرتون</th><th>مجموع الأزواج</th><th>سعر الزوج</th><th>المبلغ</th></tr>${rows}<tr class="sum"><td>المجموع</td><td>${fmt(t(x=>x.cartons))}</td><td></td><td>${fmt(t(x=>x.cartons*x.pack))}</td><td></td><td dir="ltr">${usd(round(sum-(+i.ship||0)))}</td></tr></table></div>`:''}
- <h2>خلاصة الحساب</h2><div class="fr acc">${acc(`الرصيد السابق بذمة ${esc(c.name)} بتاريخ ${esc(pd)}`,usd(prev))}${acc(`يُطرح: الدفعة المستلمة بتاريخ ${esc(i.date)}`,'− '+usd(i.paid))}${acc('المتبقي من الرصيد السابق',usd(round(prev-i.paid)))}${i.items.length?acc('يُضاف: مبلغ هذه الفاتورة','+ '+usd(round(sum-(+i.ship||0))))+(+i.ship?acc('يُضاف: أجور الشحن','+ '+usd(+i.ship)):''):''}</div>
- <div class="grand"><span>باقي بذمة ${esc(c.name)}<br><small style="color:#fff;font-size:15px">بتاريخ ${esc(i.date)}</small></span><b>${usd(rest)}</b></div>
+ <h2>خلاصة الحساب</h2><div class="fr acc">${acc(`الرصيد السابق بذمة ${esc(c.name)} بتاريخ <bdi>${esc(pd)}</bdi>`,usd(prev))}${acc(`يُطرح: الدفعة المستلمة بتاريخ <bdi>${esc(i.date)}</bdi>`,'− '+usd(i.paid))}${acc('المتبقي من الرصيد السابق',usd(round(prev-i.paid)))}${i.items.length?acc('يُضاف: مبلغ هذه الفاتورة','+ '+usd(round(sum-(+i.ship||0))))+(+i.ship?acc('يُضاف: أجور الشحن','+ '+usd(+i.ship)):''):''}</div>
+ <div class="grand"><span>باقي بذمة ${esc(c.name)}<br><small style="color:#fff;font-size:15px">بتاريخ <bdi>${esc(i.date)}</bdi></small></span><b>${usd(rest)}</b></div>
  <div class="end"><b>شاكرين تعاونكم معنا</b><div>ثقتكم محل اعتزازنا، ونتمنى لكم دوام التوفيق</div></div></div>
  <div class="noprint"><button onclick="share(${id})">مشاركة واتساب</button> <button class="alt" onclick="print()">طباعة / PDF</button> <button onclick="editEntry(${id})">تعديل</button> <button class="del" onclick="delInvoice(${id})">حذف</button> <button onclick="profile(${c.id})">رجوع</button></div>`;
  const v=app.querySelector('.inv'); v.style.backgroundImage=WM; v.style.zoom=Math.min(1,(app.clientWidth-24)/794);
