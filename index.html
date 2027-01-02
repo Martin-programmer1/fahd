@@ -318,10 +318,12 @@ function custForm(id){const c=cust(id);
  app.innerHTML=`<div class="box">${inp('n','اسم التاجر')}${inp('city','العنوان')}${inp('ph','رقم الواتساب',1)}${inp('op','الدين السابق $',1)}<div class="box" style="margin:6px 0 0;padding:10px"><small>منذ متى هذا الدين؟ (اتركها فارغة = اليوم)</small><div class="cols">${inp('dy','أيام',1)}${inp('dm','أشهر',1)}${inp('dya','سنين',1)}</div></div><button id="ok">حفظ</button> <button class="del" onclick="${c?`profile(${id})`:'home()'}">إلغاء</button></div>`;
  if(c){$('n').value=c.name;$('city').value=c.city;$('ph').value=c.phone;$('op').value=c.opening;
   const[Y,M,D]=(c.since||today()).split('/').map(Number),n=new Date(),diff=(a,b)=>Math.round((a-b)/864e5);
-  const back=new Date(Y,M-1,D),days=diff(n,back);
-  if(days>0){$('dya').value=Math.floor(days/365)||'';const rem=days%365;$('dm').value=Math.floor(rem/30)||'';$('dy').value=rem%30||''}
+  const back=new Date(Y,M-1,D),days=diff(n,back),sane=Y>=2000&&Y<=n.getFullYear();
+  if(!sane){const w=document.createElement('p');w.style.color='#b3362b';w.textContent='تاريخ هذا الدين محفوظ بشكل خاطئ (خلل قديم) — اكتب المدة الصحيحة بالأسفل ثم احفظ لتصحيحه.';$('op').insertAdjacentElement('afterend',w)}
+  else if(days>0){$('dya').value=Math.floor(days/365)||'';const rem=days%365;$('dm').value=Math.floor(rem/30)||'';$('dy').value=rem%30||''}
  }
  $('ok').onclick=()=>{const name=$('n').value.trim();if(!name)return alert('اكتب الاسم');const back=new Date();back.setDate(back.getDate()-(num($('dy').value)||0));back.setMonth(back.getMonth()-(num($('dm').value)||0));back.setFullYear(back.getFullYear()-(num($('dya').value)||0));
+ if(back.getFullYear()<2000){alert('المدة المدخلة كبيرة جداً، تحقق من الأرقام.');return}
  const pad=x=>String(x).padStart(2,'0'),since=c&&!num($('dy').value)&&!num($('dm').value)&&!num($('dya').value)?c.since:`${back.getFullYear()}/${pad(back.getMonth()+1)}/${pad(back.getDate())}`;
  const v={name,city:$('city').value.trim(),phone:$('ph').value.trim(),opening:num($('op').value),since:since||today()};
   let x=c;if(x)Object.assign(x,v);else db.customers.push(x={id:uid(),...v});save();profile(x.id)}}
