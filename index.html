@@ -136,6 +136,8 @@ const line=x=>Math.floor(x.cartons*x.pack*x.price+1e-6);
 const total=i=>round(i.items.reduce((s,x)=>s+line(x),0)+(+i.ship||0));
 const usd=n=>(n<0?'-$':'$')+fmt(Math.abs(n));
 const today=()=>{const d=new Date();return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')};
+function sinceFromDays(days){const d=new Date(Date.now()-days*864e5),pad=x=>String(x).padStart(2,'0');return`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}`}
+function daysFromSince(str){const[Y,M,D]=(str||'').split('/').map(Number);if(!Y||Y<2000)return null;return Math.round((Date.now()-new Date(Y,M-1,D).getTime())/864e5)}
 function numbering(){const n={};db.customers.forEach(c=>n[c.id]=+c.lastNo||0);
  if(!db.perCust){db.invoices.forEach(i=>{if(i.items.length)delete i.no});db.customers.forEach(c=>n[c.id]=0);db.perCust=true}
  db.invoices.forEach(i=>{if(i.no)n[i.cid]=Math.max(n[i.cid]||0,+i.no)});
@@ -281,11 +283,13 @@ function form(cid,id,saved){
  cur={cid,id};draft=saved?saved.items:old?old.items.map(x=>({...x})):[];
  app.innerHTML=`<div class="box"><b>${id?'تعديل فاتورة':'فاتورة جديدة'}: ${esc(c.name)}</b>
  <input id="sh" inputmode="decimal" placeholder="أجور الشحن $ (اتركه فارغاً إذا لا توجد)" oninput="showDraft()">
+ <input id="od" inputmode="decimal" placeholder="إضافة دين قديم لم يُسجل من قبل $ (اختياري)">
+ ${id?`<label>رقم الفاتورة:</label><input id="no" inputmode="numeric" value="${old.no}">`:''}
  <select id="m" onchange="pick();keep()"><option value="">اختر موديل جاهز</option>${db.models.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>
  ${inp('in','الصنف')}<div class="cols">${inp('ic','الكراتين',1)}${inp('ip','التعبئة',1)}${inp('ir','سعر الزوج $',1)}</div><button onclick="addItem();keep()">إضافة الصنف</button></div>
  <div id="items"></div><div class="box">${inp('paid','الدفعة المستلمة',1)}<select id="pc"><option value="usd">دولار</option><option value="iqd">دينار</option></select>
  <button class="alt" onclick="saveInvoice()">حفظ الفاتورة</button> <button class="del" onclick="cancel()">إلغاء</button></div>`;
- if(old){$('paid').value=old.paid;$('sh').value=old.ship||''}
+ if(old){$('paid').value=old.paid;$('sh').value=old.ship||''}else $('od').value=''
  if(saved)for(const k in saved.f)if(saved.f[k]!==undefined&&(saved.f[k]||k==='sh'))$(k).value=saved.f[k];
  app.oninput=keep;showDraft();keep();
 }
@@ -299,9 +303,13 @@ function toUsd(v,c){if(c!=='iqd')return v;if(!db.set.rate){alert('أدخل سع�
 saveInvoice=()=>{
  if(!draft.length)return alert('أضف صنفاً أولاً');
  const paid=toUsd(num($('paid').value),$('pc').value);if(paid===null)return;
+ const old_=num($('od').value);
  let i=db.invoices.find(x=>x.id===cur.id);
  if(!i){i={id:uid(),cid:cur.cid,date:today(),no:nextNo(cur.cid)};db.invoices.push(i)}
- i.items=draft;i.paid=paid;i.ship=num($('sh').value);cur=null;clearDraft();save();receipt(i.id);
+ if($('no')&&num($('no').value)>0)i.no=num($('no').value);
+ i.items=draft;i.paid=paid;i.ship=num($('sh').value);
+ if(old_>0)db.invoices.splice(db.invoices.indexOf(i),0,{id:uid(),cid:cur.cid,date:today(),items:[],paid:-old_});
+ cur=null;clearDraft();save();receipt(i.id);
 };
 pay=(cid,id)=>{const old=db.invoices.find(i=>i.id===id);
  app.innerHTML=`<div class="box"><b>${old?'تعديل تسديد':'تسديد مبلغ'}: ${esc(cust(cid).name)}</b>${inp('a','المبلغ',1)}<select id="c"><option value="usd">دولار</option><option value="iqd">دينار</option></select><button id="ok">حفظ</button> <button class="del" onclick="profile(${cid})">إلغاء</button></div>`;
@@ -314,23 +322,43 @@ home=()=>{cur=null;const debt=db.customers.reduce((s,c)=>s+balance(c),0);
  ${getDraft()?'<button class="alt" onclick="resume()">أكمل الفاتورة غير المحفوظة</button>':''}<button onclick="custForm()">+ زبون جديد</button>${inp('q','ابحث بالاسم أو المدينة')}<div id="list"></div>`;
  const list=()=>$('list').innerHTML=db.customers.filter(c=>(c.name+c.city).includes($('q').value)).map(c=>`<div class="box row" onclick="profile(${c.id})"><span><b>${esc(c.name)}</b><br><small>${esc(c.city)}</small></span><span class="big">${usd(balance(c))}</span></div>`).join('')||'<p>لا يوجد زبائن بعد.</p>';
  $('q').oninput=list;list()};
+const SINCE_OPTS=[['0','اليوم'],['7','قبل أسبوع'],['14','قبل أسبوعين'],['30','قبل شهر'],['60','قبل شهرين'],['90','قبل 3 أشهر'],['180','قبل 6 أشهر'],['365','قبل سنة'],['custom','مدة أخرى (حدد بنفسك)']];
+function sinceUI(existingDays){
+ const opts=SINCE_OPTS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+ return`<div class="box" style="margin:6px 0 0;padding:10px"><small>منذ متى هذا الدين؟</small>
+ <select id="sp">${opts}</select>
+ <div id="spc" hidden class="cols" style="margin-top:6px">${inp('dy','أيام',1)}${inp('dm','أشهر',1)}${inp('dya','سنين',1)}</div></div>`}
+function sinceWire(existingDays,badDate){
+ const sel=$('sp'),box=$('spc');
+ const std=[0,7,14,30,60,90,180,365];
+ if(badDate){sel.value='custom';box.hidden=false}
+ else if(existingDays!=null&&std.includes(existingDays)){sel.value=String(existingDays)}
+ else if(existingDays>0){sel.value='custom';box.hidden=false;$('dya').value=Math.floor(existingDays/365)||'';const rem=existingDays%365;$('dm').value=Math.floor(rem/30)||'';$('dy').value=rem%30||''}
+ sel.onchange=()=>{box.hidden=sel.value!=='custom';if(sel.value!=='custom'){$('dy').value='';$('dm').value='';$('dya').value=''}};
+ sel.onchange();
+}
+function sinceRead(){
+ if($('sp').value!=='custom')return sinceFromDays(+$('sp').value);
+ const days=(num($('dy').value)||0)+(num($('dm').value)||0)*30+(num($('dya').value)||0)*365;
+ if(days>365*25){alert('المدة المدخلة كبيرة جداً، تحقق من الأرقام.');return null}
+ return sinceFromDays(days);
+}
 function custForm(id){const c=cust(id);
- app.innerHTML=`<div class="box">${inp('n','اسم التاجر')}${inp('city','العنوان')}${inp('ph','رقم الواتساب',1)}${inp('op','الدين السابق $',1)}<div class="box" style="margin:6px 0 0;padding:10px"><small>منذ متى هذا الدين؟ (اتركها فارغة = اليوم)</small><div class="cols">${inp('dy','أيام',1)}${inp('dm','أشهر',1)}${inp('dya','سنين',1)}</div></div><button id="ok">حفظ</button> <button class="del" onclick="${c?`profile(${id})`:'home()'}">إلغاء</button></div>`;
+ app.innerHTML=`<div class="box">${inp('n','اسم التاجر')}${inp('city','العنوان')}${inp('ph','رقم الواتساب',1)}${inp('op','الدين السابق $',1)}</div>${sinceUI()}<button id="ok">حفظ</button> <button class="del" onclick="${c?`profile(${id})`:'home()'}">إلغاء</button>`;
+ let bad=false;
  if(c){$('n').value=c.name;$('city').value=c.city;$('ph').value=c.phone;$('op').value=c.opening;
-  const[Y,M,D]=(c.since||today()).split('/').map(Number),n=new Date(),diff=(a,b)=>Math.round((a-b)/864e5);
-  const back=new Date(Y,M-1,D),days=diff(n,back),sane=Y>=2000&&Y<=n.getFullYear();
-  if(!sane){const w=document.createElement('p');w.style.color='#b3362b';w.textContent='تاريخ هذا الدين محفوظ بشكل خاطئ (خلل قديم) — اكتب المدة الصحيحة بالأسفل ثم احفظ لتصحيحه.';$('op').insertAdjacentElement('afterend',w)}
-  else if(days>0){$('dya').value=Math.floor(days/365)||'';const rem=days%365;$('dm').value=Math.floor(rem/30)||'';$('dy').value=rem%30||''}
- }
- $('ok').onclick=()=>{const name=$('n').value.trim();if(!name)return alert('اكتب الاسم');const back=new Date();back.setDate(back.getDate()-(num($('dy').value)||0));back.setMonth(back.getMonth()-(num($('dm').value)||0));back.setFullYear(back.getFullYear()-(num($('dya').value)||0));
- if(back.getFullYear()<2000){alert('المدة المدخلة كبيرة جداً، تحقق من الأرقام.');return}
- const pad=x=>String(x).padStart(2,'0'),since=c&&!num($('dy').value)&&!num($('dm').value)&&!num($('dya').value)?c.since:`${back.getFullYear()}/${pad(back.getMonth()+1)}/${pad(back.getDate())}`;
- const v={name,city:$('city').value.trim(),phone:$('ph').value.trim(),opening:num($('op').value),since:since||today()};
+  const days=daysFromSince(c.since);bad=days===null;
+  if(bad){const w=document.createElement('p');w.style.color='#b3362b';w.textContent='تاريخ هذا الدين محفوظ بشكل خاطئ (خلل قديم) — اختر المدة الصحيحة ثم احفظ لتصحيحه.';$('op').insertAdjacentElement('afterend',w)}
+  sinceWire(days,bad);
+ } else sinceWire(null,false);
+ $('ok').onclick=()=>{const name=$('n').value.trim();if(!name)return alert('اكتب الاسم');
+ const since=sinceRead();if(since===null)return;
+ const v={name,city:$('city').value.trim(),phone:$('ph').value.trim(),opening:num($('op').value),since};
   let x=c;if(x)Object.assign(x,v);else db.customers.push(x={id:uid(),...v});save();profile(x.id)}}
 profile=id=>{cur=null;app.oninput=null;const c=cust(id),b=balance(c);
  app.innerHTML=`<div class="hero">${esc(c.name)} (${esc(c.city)})<div class="big">${usd(b)}</div>${iqd(b)}</div>
  <button onclick="newInvoice(${id})">فاتورة جديدة</button> <button class="alt" onclick="pay(${id})">تسديد</button> <button onclick="statement(${id})">كشف حساب</button> <button onclick="custForm(${id})">تعديل</button> <button class="del" onclick="delCustomer(${id})">حذف</button>
- ${db.invoices.filter(i=>i.cid===id).reverse().map(i=>`<div class="box row" onclick="receipt(${i.id})"><span>${i.items.length?'فاتورة '+i.no:'تسديد'}<br><small>${esc(i.date)}</small></span><b>${usd(i.items.length?total(i):i.paid)}</b></div>`).join('')}`};
+ ${db.invoices.filter(i=>i.cid===id).reverse().map(i=>`<div class="box row" onclick="receipt(${i.id})"><span>${i.items.length?'فاتورة '+i.no:(i.paid<0?'إضافة دين':'تسديد')}<br><small>${esc(i.date)}</small></span><b>${usd(i.items.length?total(i):i.paid)}</b></div>`).join('')}`};
 function ledger(c){let b=c.opening;return db.invoices.filter(i=>i.cid===c.id).map(i=>({i,s:total(i),b:b=round(b+total(i)-i.paid)}))}
 function statement(id){const c=cust(id),L=ledger(c);
  app.innerHTML=`<div class="box"><h3>كشف حساب: ${esc(c.name)}</h3>الرصيد الافتتاحي: ${usd(c.opening)}<table><tr><th>التاريخ</th><th>فاتورة</th><th>الواصل</th><th>الرصيد</th></tr>${L.map(r=>`<tr><td>${esc(r.i.date)}</td><td>${r.s?usd(r.s):'-'}</td><td>${usd(r.i.paid)}</td><td>${usd(r.b)}</td></tr>`).join('')}</table><div class="big">المتبقي: ${usd(balance(c))}</div></div>
